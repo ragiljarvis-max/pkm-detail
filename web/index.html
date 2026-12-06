@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pkm-detail</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">PKM</span>
+    <div class="titles">
+      <h1>pkm-detail <span class="ver" id="ver">v__VERSION__</span></h1>
+      <p class="sub">Rapikan Laporan Detail Item Transaksi PKM</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <label class="btn primary" id="btn-import">
+      <input type="file" id="file-input" accept=".xlsx,.xlsm" hidden>
+      📂 Import Excel
+    </label>
+    <button class="btn" id="btn-export" disabled>⬇️ Export (.xlsx)</button>
+  </div>
+  <div class="export-opts">
+    <label class="opt" title="Buang baris transaksi yang Transaction Number-nya mengandung ADZPH">
+      <input type="checkbox" id="opt-exclude-adzph" checked>
+      <span>Buang transaksi ADZPH</span>
+    </label>
+    <label class="opt" title="Buang baris transaksi yang Transaction Number-nya mengandung BPBPH">
+      <input type="checkbox" id="opt-exclude-bpbph">
+      <span>Buang transaksi BPBPH</span>
+    </label>
+  </div>
+</header>
+
+<section class="dropzone" id="dropzone">
+  <div class="dz-inner">
+    <div class="dz-icon">📄</div>
+    <p><strong>Import</strong> file <code>Laporan Detail Item Transaksi</code> (.xlsx)</p>
+    <p class="hint">Klik "Import Excel" atau seret file ke sini.</p>
+  </div>
+</section>
+
+<section class="summary hidden" id="summary">
+  <div class="sum-grid">
+    <div class="sum"><span class="n" id="sum-src">—</span><span class="l">Sumber</span></div>
+    <div class="sum"><span class="n" id="sum-groups">0</span><span class="l">Grup item</span></div>
+    <div class="sum"><span class="n" id="sum-uniq">0</span><span class="l">Item unik</span></div>
+    <div class="sum"><span class="n" id="sum-sel">0</span><span class="l">Tercentang</span></div>
+    <div class="sum"><span class="n" id="sum-rows">0</span><span class="l">Baris terpilih</span></div>
+  </div>
+</section>
+
+<main class="picker hidden" id="picker">
+  <div class="picker-toolbar">
+    <input type="search" id="search" placeholder="Cari kode / nama / sub io…">
+    <button class="btn sm" id="btn-select-all">Pilih semua</button>
+    <button class="btn sm" id="btn-clear-all">Kosongkan</button>
+    <button class="btn sm" id="btn-expand-all">Buka semua</button>
+    <button class="btn sm" id="btn-collapse-all">Tutup semua</button>
+    <span class="filter-note hidden" id="filter-note"></span>
+  </div>
+  <div class="list-head">
+    <span class="col-check"></span>
+    <span class="col-code">Item Code</span>
+    <span class="col-name">Item Name</span>
+    <span class="col-sub">Sub Io</span>
+    <span class="col-loc">Location</span>
+    <span class="col-rows">Baris</span>
+    <span class="col-qty">Qty In / Out</span>
+    <span class="col-exp"></span>
+  </div>
+  <div class="item-list" id="item-list"></div>
+  <div class="empty hidden" id="empty-note">Tidak ada item yang cocok.</div>
+</main>
+
+<div class="toast hidden" id="toast"></div>
+<div class="busy hidden" id="busy"><div class="spinner"></div><span id="busy-text">Memproses…</span></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

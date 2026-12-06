@@ -1,0 +1,117 @@
+:root{
+  --bg:#0f1420; --panel:#161d2e; --panel2:#1c2536; --line:#2a3550;
+  --text:#e8ecf5; --muted:#8b97b0; --accent:#4f8cff; --accent2:#37c98b;
+  --danger:#ff6b6b; --radius:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);color:var(--text)}
+.hidden{display:none!important}
+
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;
+  padding:14px 22px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{background:var(--accent);color:#fff;font-weight:700;letter-spacing:.5px;
+  padding:9px 12px;border-radius:var(--radius)}
+.titles h1{margin:0;font-size:18px}
+.ver{color:var(--muted);font-size:13px;font-weight:500}
+.sub{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.top-actions{display:flex;gap:10px}
+
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  padding:9px 15px;border-radius:var(--radius);cursor:pointer;font-size:13.5px;
+  transition:background .15s,border-color .15s}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.sm{padding:6px 11px;font-size:12.5px}
+
+.dropzone{margin:22px;border:2px dashed var(--line);border-radius:14px;
+  background:var(--panel);text-align:center;padding:42px 20px;transition:border-color .15s}
+.dropzone.drag{border-color:var(--accent);background:#18243d}
+.dz-icon{font-size:40px;margin-bottom:8px}
+.dropzone p{margin:6px 0}
+.dropzone .hint{color:var(--muted);font-size:12.5px}
+code{background:#0b101c;padding:2px 6px;border-radius:5px;font-size:12.5px}
+
+.summary{margin:0 22px 14px}
+.sum-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.sum{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:12px 16px}
+.sum .n{display:block;font-size:17px;font-weight:700;color:var(--accent2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sum .l{color:var(--muted);font-size:12px}
+
+.picker{margin:0 22px 40px}
+.picker-toolbar{display:flex;gap:9px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+#search{flex:1;min-width:240px;background:var(--panel);border:1px solid var(--line);
+  color:var(--text);padding:9px 13px;border-radius:var(--radius);font-size:13.5px}
+#search:focus{outline:none;border-color:var(--accent)}
+.filter-note{color:var(--muted);font-size:12.5px}
+
+.list-head,.item-row{display:grid;
+  grid-template-columns:34px 190px 1fr 120px 130px 70px 150px 34px;
+  gap:10px;align-items:center;padding:8px 12px}
+.list-head{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.4px;margin-bottom:6px}
+.item-list{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.item-row{background:var(--panel);border-bottom:1px solid var(--line);cursor:pointer}
+.item-row:last-child{border-bottom:none}
+.item-row:hover{background:var(--panel2)}
+.item-row.checked{background:#152a22}
+.col-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--accent)}
+.col-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col-sub,.col-loc{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col-rows{text-align:right;font-variant-numeric:tabular-nums}
+.col-qty{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px}
+.col-qty .in{color:var(--accent2)}
+.col-qty .out{color:#ffb454}
+.col-exp{text-align:center;color:var(--muted);transition:transform .15s}
+.item-row.expanded .col-exp{transform:rotate(90deg);color:var(--accent)}
+
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+
+.trans-wrap{background:#0c1120;border-bottom:1px solid var(--line)}
+table.trans{width:100%;border-collapse:collapse;font-size:12px}
+table.trans th{position:sticky;top:0;background:#111827;color:var(--muted);
+  text-align:left;padding:6px 9px;font-weight:600;border-bottom:1px solid var(--line);
+  white-space:nowrap}
+table.trans td{padding:5px 9px;border-bottom:1px solid #1a2236;
+  font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+table.trans tr:last-child td{border-bottom:none}
+table.trans td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.dim{color:var(--muted)}
+
+/* Collapse/hide blok table detail per item */
+.btn.xs{padding:2px 9px;font-size:13px;line-height:1.5}
+
+/* Opsi export: dua checkbox (ADZPH / BPBPH) di area header */
+.export-opts{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.export-opts .opt{display:inline-flex;gap:6px;align-items:center;cursor:pointer;
+  font-size:13px;color:var(--text);user-select:none}
+.export-opts .opt:hover{color:var(--accent)}
+.trans-collapse{display:flex;align-items:center;gap:8px;padding:4px 9px;
+  background:#101830;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+.trans-collapse:hover{background:#141d38}
+.trans-collapse .col-label{font-size:12px;color:var(--muted)}
+.trans-collapse .col-toggle{font-size:13px;min-width:26px}
+.trans-collapse.collapsed .col-toggle{color:var(--accent)}
+.trans-collapse.collapsed + .trans-wrap table.trans{display:none}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+  background:var(--panel2);border:1px solid var(--line);color:var(--text);
+  padding:11px 18px;border-radius:var(--radius);box-shadow:0 8px 24px #0007;z-index:50}
+.toast.err{border-color:var(--danger)}
+
+.busy{position:fixed;inset:0;background:#0b0f1acc;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;z-index:60}
+.spinner{width:38px;height:38px;border:3px solid var(--line);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media (max-width:1100px){
+  .sum-grid{grid-template-columns:repeat(2,1fr)}
+  .list-head,.item-row{grid-template-columns:34px 150px 1fr 90px 60px 120px 30px}
+  .col-loc{display:none}
+}

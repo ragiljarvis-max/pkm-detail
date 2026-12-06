@@ -1,0 +1,6 @@
+bin/
+data/
+*.log
+*.port
+pkm-detail
+pkm-detail_*_portable.exe
