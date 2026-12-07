@@ -23,14 +23,30 @@
     <button class="btn" id="btn-export" disabled>⬇️ Export (.xlsx)</button>
   </div>
   <div class="export-opts">
-    <label class="opt" title="Buang baris transaksi yang Transaction Number-nya mengandung ADZPH">
-      <input type="checkbox" id="opt-exclude-adzph" checked>
-      <span>Buang transaksi ADZPH</span>
-    </label>
-    <label class="opt" title="Buang baris transaksi yang Transaction Number-nya mengandung BPBPH">
-      <input type="checkbox" id="opt-exclude-bpbph">
-      <span>Buang transaksi BPBPH</span>
-    </label>
+    <button class="btn sm icon" id="btn-opts" aria-haspopup="true" aria-expanded="false"
+            aria-label="Opsi export" title="Opsi export">⚙</button>
+    <div class="opts-menu hidden" id="opts-menu" role="menu">
+      <label class="opt" title="Buang baris transaksi yang Transaction Number-nya mengandung ADZPH">
+        <input type="checkbox" id="opt-exclude-adzph" checked>
+        <span>Buang transaksi ADZPH</span>
+      </label>
+      <label class="opt" title="Buang baris transaksi yang Transaction Number-nya mengandung BPBPH">
+        <input type="checkbox" id="opt-exclude-bpbph" checked>
+        <span>Buang transaksi BPBPH</span>
+      </label>
+      <label class="opt" title="Item tanpa transaksi masuk/keluar tidak ikut diexport">
+        <input type="checkbox" id="opt-skip-no-tx" checked>
+        <span>Lewati item tanpa transaksi in/out</span>
+      </label>
+      <label class="opt" title="Hanya item yang Item Code-nya mengandung RMB.">
+        <input type="checkbox" id="opt-only-rmb" checked>
+        <span>Hanya item "RMB."</span>
+      </label>
+      <label class="opt" title="Hasil report Excel: grouping per item langsung tertutup (collapse)">
+        <input type="checkbox" id="opt-collapse-groups">
+        <span>Grouping collapse (report Excel)</span>
+      </label>
+    </div>
   </div>
 </header>
 

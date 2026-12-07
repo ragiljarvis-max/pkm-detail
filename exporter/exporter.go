@@ -46,6 +46,33 @@ var txNumeric = map[int]bool{6: true, 7: true, 8: true}
 // blockCols = lebar blok (A..N).
 const blockCols = 14
 
+// Options = opsi export dari UI. Nil yang dikirim server sudah berisi default
+// (ADZPH buang, BPBPH buang, item tanpa mutasi in/out dilewati, hanya item
+// ber-"RMB." yang diexport, grouping tidak di-collapse).
+type Options struct {
+	ExcludeADZPH   bool // buang transaksi ber-ADZPH
+	ExcludeBPBPH   bool // buang transaksi ber-BPBPH
+	SkipNoTx       bool // lewati item tanpa transaksi in/out (Qty Received & Issuing = 0)
+	OnlyRMB        bool // hanya item yang Item Code-nya mengandung "RMB."
+	CollapseGroups bool // grouping outline langsung ter-collapse (baris detail hidden)
+}
+
+// itemHasMovement true bila item punya minimal 1 transaksi dengan qty in/out
+// tidak nol. Item tanpa mutasi = tidak masuk/keluar.
+func itemHasMovement(it *importer.Item) bool {
+	for _, t := range it.Trans {
+		if t.QtyIn != 0 || t.QtyOut != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// codeHasRMB true bila Item Code mengandung "RMB." (abaikan besar/kecil huruf).
+func codeHasRMB(code string) bool {
+	return strings.Contains(strings.ToUpper(code), "RMB.")
+}
+
 // colLetter mengubah indeks 0-based → huruf kolom (0=A, 9=J, dst).
 func colLetter(i int) string {
 	if i < 26 {
@@ -56,12 +83,9 @@ func colLetter(i int) string {
 
 // Build membuat workbook dari report (untuk preamble judul + filter) dan
 // daftar item terpilih (pointer ke item report, jadi urutan asli file terjaga
-// bila pemanggil iterasi sesuai urutan report).
-//
-// excludeADZPH = true membuang baris transaksi yang Transaction Number-nya
-// mengandung "ADZPH"; excludeBPBPH = true membuang yang mengandung "BPBPH".
-// Keduanya independen (default pemanggil: ADZPH dibuang, BPBPH diikutkan).
-func Build(rep *importer.Report, items []*importer.Item, excludeADZPH, excludeBPBPH bool) (*excelize.File, int, error) {
+// bila pemanggil iterasi sesuai urutan report). opts mengatur penyaringan
+// transaksi/item dan collapse grouping (lihat Options).
+func Build(rep *importer.Report, items []*importer.Item, opts Options) (*excelize.File, int, error) {
 	f := excelize.NewFile()
 	const sheet = "Sheet1"
 
@@ -145,10 +169,18 @@ func Build(rep *importer.Report, items []*importer.Item, excludeADZPH, excludeBP
 		if it == nil {
 			continue
 		}
+		// Filter tingkat item: hanya "RMB." (bila diminta) & punya mutasi in/out
+		// (bila item tanpa transaksi diminta dilewati).
+		if opts.OnlyRMB && !codeHasRMB(it.Code) {
+			continue
+		}
+		if opts.SkipNoTx && !itemHasMovement(it) {
+			continue
+		}
 		if count > 0 {
 			row++ // 1 baris kosong pemisah antar item
 		}
-		n, err := writeBlock(f, sheet, row, count, it, excludeADZPH, excludeBPBPH,
+		n, err := writeBlock(f, sheet, row, count, it, opts,
 			borderStyle, headerStyle, itemHeaderStyle)
 		if err != nil {
 			return nil, 0, err
@@ -164,12 +196,10 @@ func Build(rep *importer.Report, items []*importer.Item, excludeADZPH, excludeBP
 	}); err != nil {
 		return nil, 0, err
 	}
-	lastRow := row - 1
-
 	if err := f.SetSheetName("Sheet1", sheet); err != nil {
 		return nil, 0, err
 	}
-	return f, lastRow, nil
+	return f, count, nil
 }
 
 // writePreambleRow menulis satu baris preamble (16 kolom). Sel berisi
@@ -250,7 +280,7 @@ func boolPtr(b bool) *bool { return &b }
 // sendiri; rentang table HANYA header + baris transaksi (tanpa baris saldo /
 // info item). Grouping outline tetap utuh.
 func writeBlock(f *excelize.File, sheet string, start, blockIndex int, it *importer.Item,
-	excludeADZPH, excludeBPBPH bool, borderStyle, headerStyle, itemHeaderStyle int) (int, error) {
+	opts Options, borderStyle, headerStyle, itemHeaderStyle int) (int, error) {
 
 	// Sort Ref IO alfabetis DI DALAM grup (stabil: tie → urutan asli).
 	trs := make([]importer.Trans, len(it.Trans))
@@ -303,10 +333,10 @@ func writeBlock(f *excelize.File, sheet string, start, blockIndex int, it *impor
 	lastTxRow := 0
 	for _, t := range trs {
 		num := trimSpace(t.Cells[txNumCol])
-		if excludeADZPH && strings.Contains(num, "ADZPH") {
+		if opts.ExcludeADZPH && strings.Contains(num, "ADZPH") {
 			continue
 		}
-		if excludeBPBPH && strings.Contains(num, "BPBPH") {
+		if opts.ExcludeBPBPH && strings.Contains(num, "BPBPH") {
 			continue
 		}
 		for c, ci := range txCols {
@@ -330,6 +360,13 @@ func writeBlock(f *excelize.File, sheet string, start, blockIndex int, it *impor
 		// Baris transaksi masuk grup outline level 1 (bisa di-collapse/expand).
 		if err := f.SetRowOutlineLevel(sheet, r, 1); err != nil {
 			return 0, err
+		}
+		// Opsi grouping collapse: sembunyikan baris detail sejak awal. Excel
+		// menampilkan grup sebagai ter-collapse (tombol + di margin).
+		if opts.CollapseGroups {
+			if err := f.SetRowVisible(sheet, r, false); err != nil {
+				return 0, err
+			}
 		}
 		lastTxRow = r
 		r++
@@ -443,11 +480,11 @@ func WriteBytes(f *excelize.File) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// Serve mengirim workbook sbg unduhan .xlsx. excludeADZPH / excludeBPBPH
-// mengatur penyaringan baris transaksi (lihat Build).
+// Serve mengirim workbook sbg unduhan .xlsx. opts mengatur penyaringan
+// transaksi/item dan collapse grouping (lihat Options).
 func Serve(w http.ResponseWriter, rep *importer.Report, items []*importer.Item, baseName string,
-	excludeADZPH, excludeBPBPH bool) error {
-	f, rows, err := Build(rep, items, excludeADZPH, excludeBPBPH)
+	opts Options) error {
+	f, rows, err := Build(rep, items, opts)
 	if err != nil {
 		return err
 	}

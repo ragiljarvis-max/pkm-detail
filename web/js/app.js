@@ -285,6 +285,9 @@
           keys: [...state.selected],
           excludeADZPH: $("opt-exclude-adzph").checked,
           excludeBPBPH: $("opt-exclude-bpbph").checked,
+          skipNoTx: $("opt-skip-no-tx").checked,
+          onlyRMB: $("opt-only-rmb").checked,
+          collapseGroups: $("opt-collapse-groups").checked,
         }),
       });
       const blob = await r.blob();
@@ -350,5 +353,23 @@
   $("btn-collapse-all").addEventListener("click", () => {
     state.expanded.clear();
     renderList();
+  });
+
+  // ---------- dropdown opsi export (icon gear) ----------
+  const optsBtn = $("btn-opts");
+  const optsMenu = $("opts-menu");
+  function setOptsOpen(open) {
+    optsMenu.classList.toggle("hidden", !open);
+    optsBtn.setAttribute("aria-expanded", String(open));
+    optsBtn.classList.toggle("active", open);
+  }
+  optsBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setOptsOpen(optsMenu.classList.contains("hidden"));
+  });
+  optsMenu.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", () => setOptsOpen(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setOptsOpen(false);
   });
 })();

@@ -147,17 +147,20 @@ func (a *app) handleItem(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"key": key, "trans": it.Trans})
 }
 
-// handleExport body JSON: {"id":"...","keys":["code\x1fsubio\x1flot", ...],
-// "excludeADZPH":true,"excludeBPBPH":false}
-// excludeADZPH (default true) membuang transaksi ber-ADZPH; excludeBPBPH
-// (default false) membuang transaksi ber-BPBPH. Pointer bool agar bisa
+// handleExport body JSON: {"id":"...","keys":[...],"excludeADZPH":true,
+// "excludeBPBPH":true,"skipNoTx":true,"onlyRMB":true,"collapseGroups":false}
+// Default: ADZPH & BPBPH dibuang, item tanpa mutasi in/out dilewati, hanya
+// item ber-"RMB." diexport, grouping tidak di-collapse. Pointer bool agar bisa
 // membedakan "tidak dikirim" (→ default) dari eksplisit false.
 func (a *app) handleExport(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		ID           string   `json:"id"`
-		Keys         []string `json:"keys"`
-		ExcludeADZPH *bool    `json:"excludeADZPH"`
-		ExcludeBPBPH *bool    `json:"excludeBPBPH"`
+		ID             string   `json:"id"`
+		Keys           []string `json:"keys"`
+		ExcludeADZPH   *bool    `json:"excludeADZPH"`
+		ExcludeBPBPH   *bool    `json:"excludeBPBPH"`
+		SkipNoTx       *bool    `json:"skipNoTx"`
+		OnlyRMB        *bool    `json:"onlyRMB"`
+		CollapseGroups *bool    `json:"collapseGroups"`
 	}
 	if err := readJSONBody(r, &req); err != nil {
 		http.Error(w, "body tidak valid: "+err.Error(), http.StatusBadRequest)
@@ -185,16 +188,33 @@ func (a *app) handleExport(w http.ResponseWriter, r *http.Request) {
 			base = "pkm-detail"
 		}
 	}
-	// Default: ADZPH dibuang, BPBPH diikutkan (sama seperti file asli).
+	// Default: ADZPH & BPBPH dibuang, item tanpa mutasi in/out dilewati,
+	// hanya item ber-"RMB." diexport, grouping tidak di-collapse.
 	excludeADZPH := true
 	if req.ExcludeADZPH != nil {
 		excludeADZPH = *req.ExcludeADZPH
 	}
-	excludeBPBPH := false
+	excludeBPBPH := true
 	if req.ExcludeBPBPH != nil {
 		excludeBPBPH = *req.ExcludeBPBPH
 	}
-	if err := exporter.Serve(w, rep, selected, base, excludeADZPH, excludeBPBPH); err != nil {
+	skipNoTx := true
+	if req.SkipNoTx != nil {
+		skipNoTx = *req.SkipNoTx
+	}
+	onlyRMB := true
+	if req.OnlyRMB != nil {
+		onlyRMB = *req.OnlyRMB
+	}
+	collapseGroups := false
+	if req.CollapseGroups != nil {
+		collapseGroups = *req.CollapseGroups
+	}
+	opts := exporter.Options{
+		ExcludeADZPH: excludeADZPH, ExcludeBPBPH: excludeBPBPH,
+		SkipNoTx: skipNoTx, OnlyRMB: onlyRMB, CollapseGroups: collapseGroups,
+	}
+	if err := exporter.Serve(w, rep, selected, base, opts); err != nil {
 		http.Error(w, "gagal membuat file: "+err.Error(), http.StatusInternalServerError)
 	}
 }

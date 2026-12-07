@@ -12,22 +12,24 @@ Transaksi PKM"**, pilih item, lalu export .xlsx bersih per item.
 - **Excel Table (ListObject) per blok** → AutoFilter independen per item.
 - **Collapse/expand** native Excel (grouping outline, tombol `+`/`−` di margin) +
   baris petunjuk.
-- Checkbox export: buang transaksi **ADZPH** (default buang) & **BPBPH** (default
-  ikutkan).
+- Checkbox export (dropdown icon ⚙): buang transaksi **ADZPH** & **BPBPH**
+  (default keduanya buang), lewati item **tanpa transaksi in/out** (default aktif),
+  hanya item **"RMB."** (default aktif), dan **grouping collapse** untuk report
+  Excel (default nonaktif).
 - Border tipis, urutan item & sort Ref IO abjad per item, 18 baris header laporan
   dipertahankan.
 
 ## Build
 ```bash
 bash build.sh          # linux statis + windows portable, guard glibc, checksum
-./bin/V0.5.1/pkm-detail_V0.5.1_linux-amd64 --version
+./bin/V0.6.0/pkm-detail_V0.6.0_linux-amd64 --version
 ```
 Artefak di `bin/V<versi>/` (tidak di-commit; diunggah sebagai Release assets).
 
 ## Jalankan
 ```bash
-./bin/V0.5.1/pkm-detail_V0.5.1_linux-amd64            # buka jendela native (Chrome --app)
-./bin/V0.5.1/pkm-detail_V0.5.1_linux-amd64 --no-window --port 40219
+./bin/V0.6.0/pkm-detail_V0.6.0_linux-amd64            # buka jendela native (Chrome --app)
+./bin/V0.6.0/pkm-detail_V0.6.0_linux-amd64 --no-window --port 40219
 ```
 Auto reuse port + auto kill proses yang memakai port yang sama.
 
@@ -38,6 +40,13 @@ Auto reuse port + auto kill proses yang memakai port yang sama.
 
 ## Versi
 Lihat `version.go` (`AppVersion`) & CHANGELOG di bawah.
+
+### 0.6.0
+- Opsi export dipindah ke dropdown checkbox di balik icon gear (⚙).
+- BPBPH sekarang default dibuang (sebelumnya default diikutkan).
+- Opsi baru: lewati item tanpa transaksi in/out (default aktif), hanya item
+  Item Code mengandung "RMB." (default aktif), grouping collapse untuk report
+  Excel (default nonaktif).
 
 ### 0.5.1
 - Fix: baris Saldo Awal & Saldo Akhir jadi baris data polos (tanpa merge/fill/bold)
