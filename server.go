@@ -161,6 +161,9 @@ func (a *app) handleExport(w http.ResponseWriter, r *http.Request) {
 		SkipNoTx       *bool    `json:"skipNoTx"`
 		OnlyRMB        *bool    `json:"onlyRMB"`
 		CollapseGroups *bool    `json:"collapseGroups"`
+		SplitRM        *bool    `json:"splitRM"`
+		RM1            []string `json:"rm1"`
+		RM2            []string `json:"rm2"`
 	}
 	if err := readJSONBody(r, &req); err != nil {
 		http.Error(w, "body tidak valid: "+err.Error(), http.StatusBadRequest)
@@ -210,9 +213,24 @@ func (a *app) handleExport(w http.ResponseWriter, r *http.Request) {
 	if req.CollapseGroups != nil {
 		collapseGroups = *req.CollapseGroups
 	}
+	splitRM := false
+	if req.SplitRM != nil {
+		splitRM = *req.SplitRM
+	}
+	// Prefix Ref IO default per sheet RM (hanya dipakai bila SplitRM aktif &
+	// daftar dari UI kosong).
+	rm1 := req.RM1
+	if len(rm1) == 0 {
+		rm1 = []string{"PK1", "PK2", "PK3", "PK8"}
+	}
+	rm2 := req.RM2
+	if len(rm2) == 0 {
+		rm2 = []string{"PK5", "PK6", "PK7"}
+	}
 	opts := exporter.Options{
 		ExcludeADZPH: excludeADZPH, ExcludeBPBPH: excludeBPBPH,
 		SkipNoTx: skipNoTx, OnlyRMB: onlyRMB, CollapseGroups: collapseGroups,
+		SplitRM: splitRM, RM1: rm1, RM2: rm2,
 	}
 	if err := exporter.Serve(w, rep, selected, base, opts); err != nil {
 		http.Error(w, "gagal membuat file: "+err.Error(), http.StatusInternalServerError)

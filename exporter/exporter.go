@@ -55,6 +55,60 @@ type Options struct {
 	SkipNoTx       bool // lewati item tanpa transaksi in/out (Qty Received & Issuing = 0)
 	OnlyRMB        bool // hanya item yang Item Code-nya mengandung "RMB."
 	CollapseGroups bool // grouping outline langsung ter-collapse (baris detail hidden)
+	// SplitRM: selain sheet Global, buat sheet "RM 1" & "RM 2" yang hanya berisi
+	// transaksi dengan Ref IO mengandung salah satu prefix di RM1 / RM2.
+	SplitRM bool
+	RM1     []string // prefix Ref IO untuk sheet "RM 1" (default PK1,PK2,PK3,PK8)
+	RM2     []string // prefix Ref IO untuk sheet "RM 2" (default PK5,PK6,PK7)
+}
+
+// refInRM true bila refIO mengandung salah satu prefix (abaikan besar/kecil
+// huruf). Prefix kosong diabaikan.
+func refInRM(refIO string, prefixes []string) bool {
+	u := strings.ToUpper(refIO)
+	for _, p := range prefixes {
+		p = strings.ToUpper(strings.TrimSpace(p))
+		if p != "" && strings.Contains(u, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// txKept true bila satu transaksi lolos filter ADZPH/BPBPH dan filter RM
+// (rmFilter kosong = tanpa filter RM).
+func txKept(t importer.Trans, opts Options, rmFilter []string) bool {
+	num := trimSpace(t.Cells[txNumCol])
+	if opts.ExcludeADZPH && strings.Contains(num, "ADZPH") {
+		return false
+	}
+	if opts.ExcludeBPBPH && strings.Contains(num, "BPBPH") {
+		return false
+	}
+	if len(rmFilter) > 0 && !refInRM(trimSpace(t.RefIO), rmFilter) {
+		return false
+	}
+	return true
+}
+
+// itemMatches true bila item lolos filter tingkat item DAN (bila rmFilter
+// aktif) masih punya minimal satu transaksi yang lolos filter RM.
+func itemMatches(it *importer.Item, opts Options, rmFilter []string) bool {
+	if opts.OnlyRMB && !codeHasRMB(it.Code) {
+		return false
+	}
+	if opts.SkipNoTx && !itemHasMovement(it) {
+		return false
+	}
+	if len(rmFilter) == 0 {
+		return true
+	}
+	for _, t := range it.Trans {
+		if txKept(t, opts, rmFilter) {
+			return true
+		}
+	}
+	return false
 }
 
 // itemHasMovement true bila item punya minimal 1 transaksi dengan qty in/out
@@ -81,15 +135,21 @@ func colLetter(i int) string {
 	return string(rune('A'+i/26-1)) + string(rune('A'+i%26))
 }
 
+// styles = kumpulan style excelize yang dibuat SEKALI per workbook lalu
+// dipakai ulang di semua sheet (style id berlaku seluruh file).
+type styles struct {
+	border, header, itemHeader, title, hint int
+}
+
 // Build membuat workbook dari report (untuk preamble judul + filter) dan
 // daftar item terpilih (pointer ke item report, jadi urutan asli file terjaga
 // bila pemanggil iterasi sesuai urutan report). opts mengatur penyaringan
-// transaksi/item dan collapse grouping (lihat Options).
+// transaksi/item dan collapse grouping (lihat Options). Bila opts.SplitRM
+// aktif, workbook berisi 3 sheet: Global, RM 1, RM 2.
 func Build(rep *importer.Report, items []*importer.Item, opts Options) (*excelize.File, int, error) {
 	f := excelize.NewFile()
-	const sheet = "Sheet1"
 
-	// --- style dibuat SEKALI, dipakai ulang (jangan per-cell) ---
+	// --- style dibuat SEKALI, dipakai ulang di semua sheet (jangan per-cell) ---
 	// Style border tipis = indeks 1 pada excelize styleBorders ("thin").
 	thin := []excelize.Border{
 		{Type: "left", Style: 1, Color: argbBlack},
@@ -97,53 +157,82 @@ func Build(rep *importer.Report, items []*importer.Item, opts Options) (*exceliz
 		{Type: "top", Style: 1, Color: argbBlack},
 		{Type: "bottom", Style: 1, Color: argbBlack},
 	}
-	borderStyle, err := f.NewStyle(&excelize.Style{Border: thin})
-	if err != nil {
+	st := styles{}
+	var err error
+	if st.border, err = f.NewStyle(&excelize.Style{Border: thin}); err != nil {
 		return nil, 0, err
 	}
-	headerStyle, err := f.NewStyle(&excelize.Style{
+	if st.header, err = f.NewStyle(&excelize.Style{
 		Border:    thin,
 		Font:      &excelize.Font{Bold: true, Color: argbBlack},
 		Fill:      excelize.Fill{Type: "pattern", Color: []string{"D9D9D9"}, Pattern: 1},
 		Alignment: &excelize.Alignment{Horizontal: "center", Vertical: "center"},
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, 0, err
 	}
-	itemHeaderStyle, err := f.NewStyle(&excelize.Style{
+	if st.itemHeader, err = f.NewStyle(&excelize.Style{
 		Border: thin,
 		Font:   &excelize.Font{Bold: true, Color: argbBlack},
 		Fill:   excelize.Fill{Type: "pattern", Color: []string{"D9D9D9"}, Pattern: 1},
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, 0, err
 	}
 	// Judul laporan: bold tanpa border/fill.
-	titleStyle, err := f.NewStyle(&excelize.Style{
+	if st.title, err = f.NewStyle(&excelize.Style{
 		Font: &excelize.Font{Bold: true, Color: argbBlack},
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, 0, err
 	}
 	// hintStyle: teks petunjuk collapse — italic + abu-abu, TANPA border
 	// (bukan bagian table). Dibuat SEKALI, dipakai ulang.
-	hintStyle, err := f.NewStyle(&excelize.Style{
+	if st.hint, err = f.NewStyle(&excelize.Style{
 		Font: &excelize.Font{Italic: true, Color: argbGray},
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, 0, err
 	}
 
-	// Properti sheet: baris ringkasan (saldo) di BAWAH detail, supaya tombol
-	// collapse/expand di margin kiri Excel mengelompokkan rapi per item.
-	// (Properti sheet dipasang ulang di akhir writeBlock; lihat catatan di atas.)
+	// Nama Excel Table harus unik SE-LINTAS sheet → satu counter bersama.
+	blockSeq := 0
+	firstSheet := "Sheet1"
+	count, err := writeSheet(f, firstSheet, rep, items, opts, nil, st, &blockSeq)
+	if err != nil {
+		return nil, 0, err
+	}
+	if opts.SplitRM {
+		if err := f.SetSheetName(firstSheet, "Global"); err != nil {
+			return nil, 0, err
+		}
+		sheets := []struct {
+			name string
+			rm   []string
+		}{
+			{"RM 1", opts.RM1},
+			{"RM 2", opts.RM2},
+		}
+		for _, s := range sheets {
+			if _, err := f.NewSheet(s.name); err != nil {
+				return nil, 0, err
+			}
+			if _, err := writeSheet(f, s.name, rep, items, opts, s.rm, st, &blockSeq); err != nil {
+				return nil, 0, err
+			}
+		}
+	}
+	return f, count, nil
+}
+
+// writeSheet menulis satu sheet lengkap (preamble + petunjuk + blok item).
+// rmFilter kosong = semua transaksi (sheet Global); selain itu hanya item &
+// transaksi yang Ref IO-nya mengandung salah satu prefix rmFilter.
+func writeSheet(f *excelize.File, sheet string, rep *importer.Report, items []*importer.Item,
+	opts Options, rmFilter []string, st styles, blockSeq *int) (int, error) {
 
 	row := 1
 	// --- PREAMBLE: judul + blok Filter/Parameter (1x, di paling atas) ---
 	if rep != nil {
 		for _, prow := range rep.Preamble {
-			if err := writePreambleRow(f, sheet, row, prow, titleStyle); err != nil {
-				return nil, 0, err
+			if err := writePreambleRow(f, sheet, row, prow, st.title); err != nil {
+				return 0, err
 			}
 			row++
 		}
@@ -153,13 +242,13 @@ func Build(rep *importer.Report, items []*importer.Item, opts Options) (*exceliz
 	// kosong sebelum blok item pertama (total offset +2 baris).
 	hintRow := row
 	if err := f.SetCellValue(sheet, fmt.Sprintf("A%d", hintRow), hintText); err != nil {
-		return nil, 0, err
+		return 0, err
 	}
 	if err := f.MergeCell(sheet, fmt.Sprintf("A%d", hintRow), fmt.Sprintf("N%d", hintRow)); err != nil {
-		return nil, 0, err
+		return 0, err
 	}
-	if err := f.SetCellStyle(sheet, fmt.Sprintf("A%d", hintRow), fmt.Sprintf("A%d", hintRow), hintStyle); err != nil {
-		return nil, 0, err
+	if err := f.SetCellStyle(sheet, fmt.Sprintf("A%d", hintRow), fmt.Sprintf("A%d", hintRow), st.hint); err != nil {
+		return 0, err
 	}
 	row++ // baris petunjuk
 	row++ // 1 baris kosong pemisah antara petunjuk dan blok item pertama
@@ -169,22 +258,19 @@ func Build(rep *importer.Report, items []*importer.Item, opts Options) (*exceliz
 		if it == nil {
 			continue
 		}
-		// Filter tingkat item: hanya "RMB." (bila diminta) & punya mutasi in/out
-		// (bila item tanpa transaksi diminta dilewati).
-		if opts.OnlyRMB && !codeHasRMB(it.Code) {
-			continue
-		}
-		if opts.SkipNoTx && !itemHasMovement(it) {
+		// Filter tingkat item (RMB. / tanpa mutasi) + filter RM bila aktif.
+		if !itemMatches(it, opts, rmFilter) {
 			continue
 		}
 		if count > 0 {
 			row++ // 1 baris kosong pemisah antar item
 		}
-		n, err := writeBlock(f, sheet, row, count, it, opts,
-			borderStyle, headerStyle, itemHeaderStyle)
+		n, err := writeBlock(f, sheet, row, *blockSeq, it, opts, rmFilter,
+			st.border, st.header, st.itemHeader)
 		if err != nil {
-			return nil, 0, err
+			return 0, err
 		}
+		*blockSeq = *blockSeq + 1
 		row += n
 		count++
 	}
@@ -194,12 +280,9 @@ func Build(rep *importer.Report, items []*importer.Item, opts Options) (*exceliz
 	if err := f.SetSheetProps(sheet, &excelize.SheetPropsOptions{
 		OutlineSummaryBelow: boolPtr(true),
 	}); err != nil {
-		return nil, 0, err
+		return 0, err
 	}
-	if err := f.SetSheetName("Sheet1", sheet); err != nil {
-		return nil, 0, err
-	}
-	return f, count, nil
+	return count, nil
 }
 
 // writePreambleRow menulis satu baris preamble (16 kolom). Sel berisi
@@ -280,7 +363,7 @@ func boolPtr(b bool) *bool { return &b }
 // sendiri; rentang table HANYA header + baris transaksi (tanpa baris saldo /
 // info item). Grouping outline tetap utuh.
 func writeBlock(f *excelize.File, sheet string, start, blockIndex int, it *importer.Item,
-	opts Options, borderStyle, headerStyle, itemHeaderStyle int) (int, error) {
+	opts Options, rmFilter []string, borderStyle, headerStyle, itemHeaderStyle int) (int, error) {
 
 	// Sort Ref IO alfabetis DI DALAM grup (stabil: tie → urutan asli).
 	trs := make([]importer.Trans, len(it.Trans))
@@ -332,11 +415,7 @@ func writeBlock(f *excelize.File, sheet string, start, blockIndex int, it *impor
 	// --- baris r+3+: transaksi item (urut Ref IO) — di-group outline level 1 ---
 	lastTxRow := 0
 	for _, t := range trs {
-		num := trimSpace(t.Cells[txNumCol])
-		if opts.ExcludeADZPH && strings.Contains(num, "ADZPH") {
-			continue
-		}
-		if opts.ExcludeBPBPH && strings.Contains(num, "BPBPH") {
+		if !txKept(t, opts, rmFilter) {
 			continue
 		}
 		for c, ci := range txCols {

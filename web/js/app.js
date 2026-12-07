@@ -288,6 +288,9 @@
           skipNoTx: $("opt-skip-no-tx").checked,
           onlyRMB: $("opt-only-rmb").checked,
           collapseGroups: $("opt-collapse-groups").checked,
+          splitRM: $("opt-split-rm").checked,
+          rm1: [...document.querySelectorAll(".rm1:checked")].map((c) => c.value),
+          rm2: [...document.querySelectorAll(".rm2:checked")].map((c) => c.value),
         }),
       });
       const blob = await r.blob();
@@ -368,6 +371,14 @@
     setOptsOpen(optsMenu.classList.contains("hidden"));
   });
   optsMenu.addEventListener("click", (e) => e.stopPropagation());
+  // Split RM: panel checkbox prefix Ref IO muncul saat opsi dicentang.
+  const splitRm = $("opt-split-rm");
+  const rmOpts = $("rm-opts");
+  function syncRmOpts() {
+    rmOpts.classList.toggle("hidden", !splitRm.checked);
+  }
+  splitRm.addEventListener("change", syncRmOpts);
+  syncRmOpts();
   document.addEventListener("click", () => setOptsOpen(false));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") setOptsOpen(false);

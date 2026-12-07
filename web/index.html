@@ -46,6 +46,34 @@
         <input type="checkbox" id="opt-collapse-groups">
         <span>Grouping collapse (report Excel)</span>
       </label>
+      <label class="opt" title="Pecah export jadi 3 sheet: Global (semua), RM 1 & RM 2 (filter Ref IO)">
+        <input type="checkbox" id="opt-split-rm">
+        <span>Split RM (3 sheet)</span>
+      </label>
+      <div class="rm-opts hidden" id="rm-opts">
+        <div class="rm-group" data-rm="1">
+          <div class="rm-title">RM 1</div>
+          <label class="opt chk"><input type="checkbox" class="rm1" value="PK1" checked><span>PK1</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm1" value="PK2" checked><span>PK2</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm1" value="PK3" checked><span>PK3</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm1" value="PK4"><span>PK4</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm1" value="PK5"><span>PK5</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm1" value="PK6"><span>PK6</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm1" value="PK7"><span>PK7</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm1" value="PK8" checked><span>PK8</span></label>
+        </div>
+        <div class="rm-group" data-rm="2">
+          <div class="rm-title">RM 2</div>
+          <label class="opt chk"><input type="checkbox" class="rm2" value="PK1"><span>PK1</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm2" value="PK2"><span>PK2</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm2" value="PK3"><span>PK3</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm2" value="PK4"><span>PK4</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm2" value="PK5" checked><span>PK5</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm2" value="PK6" checked><span>PK6</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm2" value="PK7" checked><span>PK7</span></label>
+          <label class="opt chk"><input type="checkbox" class="rm2" value="PK8"><span>PK8</span></label>
+        </div>
+      </div>
     </div>
   </div>
 </header>

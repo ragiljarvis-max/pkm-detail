@@ -16,13 +16,16 @@ Transaksi PKM"**, pilih item, lalu export .xlsx bersih per item.
   (default keduanya buang), lewati item **tanpa transaksi in/out** (default aktif),
   hanya item **"RMB."** (default aktif), dan **grouping collapse** untuk report
   Excel (default nonaktif).
+- **Split RM**: pecah export jadi 3 sheet — **Global** (semua, sama seperti
+  sebelumnya), **RM 1** (Ref IO PK1/PK2/PK3/PK8), **RM 2** (Ref IO
+  PK5/PK6/PK7). Prefix per sheet bisa diubah lewat checkbox di dropdown ⚙.
 - Border tipis, urutan item & sort Ref IO abjad per item, 18 baris header laporan
   dipertahankan.
 
 ## Build
 ```bash
 bash build.sh          # linux statis + windows portable, guard glibc, checksum
-./bin/V0.6.0/pkm-detail_V0.6.0_linux-amd64 --version
+./bin/V0.7.0/pkm-detail_V0.7.0_linux-amd64 --version
 ```
 Artefak di `bin/V<versi>/` (tidak di-commit; diunggah sebagai Release assets).
 
@@ -40,6 +43,13 @@ Auto reuse port + auto kill proses yang memakai port yang sama.
 
 ## Versi
 Lihat `version.go` (`AppVersion`) & CHANGELOG di bawah.
+
+### 0.7.0
+- Opsi baru **Split RM**: export jadi 3 sheet — Global (semua, sama seperti
+  sebelumnya), RM 1 dan RM 2 yang memfilter kolom Ref IO.
+- Prefix Ref IO per sheet RM bisa diatur lewat checkbox (default RM 1:
+  PK1/PK2/PK3/PK8; RM 2: PK5/PK6/PK7).
+- Item yang tidak punya transaksi cocok tidak ikut ditulis di sheet RM.
 
 ### 0.6.0
 - Opsi export dipindah ke dropdown checkbox di balik icon gear (⚙).
