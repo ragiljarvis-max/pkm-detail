@@ -164,6 +164,8 @@ func (a *app) handleExport(w http.ResponseWriter, r *http.Request) {
 		SplitRM        *bool    `json:"splitRM"`
 		RM1            []string `json:"rm1"`
 		RM2            []string `json:"rm2"`
+		ExcludeCodes   []string `json:"excludeCodes"`
+		ShowFormula    *bool    `json:"showFormula"`
 	}
 	if err := readJSONBody(r, &req); err != nil {
 		http.Error(w, "body tidak valid: "+err.Error(), http.StatusBadRequest)
@@ -217,6 +219,10 @@ func (a *app) handleExport(w http.ResponseWriter, r *http.Request) {
 	if req.SplitRM != nil {
 		splitRM = *req.SplitRM
 	}
+	showFormula := false
+	if req.ShowFormula != nil {
+		showFormula = *req.ShowFormula
+	}
 	// Prefix Ref IO default per sheet RM (hanya dipakai bila SplitRM aktif &
 	// daftar dari UI kosong).
 	rm1 := req.RM1
@@ -231,6 +237,7 @@ func (a *app) handleExport(w http.ResponseWriter, r *http.Request) {
 		ExcludeADZPH: excludeADZPH, ExcludeBPBPH: excludeBPBPH,
 		SkipNoTx: skipNoTx, OnlyRMB: onlyRMB, CollapseGroups: collapseGroups,
 		SplitRM: splitRM, RM1: rm1, RM2: rm2,
+		ExcludeCodes: req.ExcludeCodes, ShowFormula: showFormula,
 	}
 	if err := exporter.Serve(w, rep, selected, base, opts); err != nil {
 		http.Error(w, "gagal membuat file: "+err.Error(), http.StatusInternalServerError)

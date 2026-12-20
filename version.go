@@ -2,7 +2,7 @@ package main
 
 import "fmt"
 
-const AppVersion = "0.7.0"
+const AppVersion = "0.13.0"
 
 var BuildStamp = "dev"
 

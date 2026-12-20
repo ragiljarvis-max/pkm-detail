@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/xuri/excelize/v2"
 )
@@ -258,6 +259,102 @@ func ParseNum(s string) float64 {
 	}
 	v, _ := strconv.ParseFloat(b.String(), 64)
 	return v
+}
+
+// TransactionDateKey mengubah sel Transaction Date (kolom 10) menjadi tanggal
+// YYYY-MM-DD untuk pengelompokan harian. Format yang dikenali: "2026-11-02",
+// serial number Excel ("46085" / "46085.5"), "02-11-2026", "2-November-2026",
+// "02/11/2026". Kosong / tak terbaca = "" (dikelompokkan terpisah di export).
+func TransactionDateKey(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" || s == "\u200e" || s == "\u200f" {
+		return ""
+	}
+	// Bulan bernama (Indonesian / English, 3 huruf+).
+	if d, ok := parseNamedMonth(s); ok {
+		return d.Format("2006-01-02")
+	}
+	if v, err := strconv.ParseFloat(s, 64); err == nil {
+		// Serial number Excel: hari sejak 1899-12-30.
+		if v > 20000 && v < 80000 {
+			days := int(v)
+			return baseDate.AddDate(0, 0, days).Format("2006-01-02")
+		}
+		return ""
+	}
+	// Pisahkan tanggal saja (buang komponen jam).
+	if i := strings.IndexAny(s, " T"); i > 0 {
+		s = s[:i]
+	}
+	for _, d := range []string{"2006-01-02", "2006/01/02", "02-01-2006", "02/01/2006"} {
+		if t, err := time.Parse(d, s); err == nil {
+			return t.Format("2006-01-02")
+		}
+	}
+	return ""
+}
+
+// ExcelSerial mengubah "YYYY-MM-DD" (atau format tanggal lain yang dikenali
+// TransactionDateKey) menjadi serial number Excel (hari sejak 1899-12-30),
+// supaya sel header boleh bertipe DATE, bukan teks.
+func ExcelSerial(s string) (int, bool) {
+	key := TransactionDateKey(s)
+	if key == "" {
+		return 0, false
+	}
+	t, err := time.Parse("2006-01-02", key)
+	if err != nil {
+		return 0, false
+	}
+	return int(t.Sub(baseDate).Hours() / 24), true
+}
+
+// baseDate dasar serial number Excel.
+var baseDate = time.Date(1899, 12, 30, 0, 0, 0, 0, time.UTC)
+
+// monthNames daftar nama bulan (Indonesia + Inggris) → nomor bulan.
+var monthNames = map[string]int{
+	"jan": 1, "januari": 1, "january": 1,
+	"feb": 2, "februari": 2, "february": 2,
+	"mar": 3, "maret": 3, "march": 3,
+	"apr": 4, "april": 4,
+	"mei": 5, "may": 5,
+	"jun": 6, "juni": 6, "june": 6,
+	"jul": 7, "juli": 7, "july": 7,
+	"agu": 8, "agt": 8, "aug": 8, "agustus": 8, "august": 8,
+	"sep": 9, "sept": 9, "september": 9,
+	"okt": 10, "oct": 10, "oktober": 10, "october": 10,
+	"nov": 11, "nop": 11, "november": 11, "nopember": 11,
+	"des": 12, "dec": 12, "desember": 12, "december": 12,
+}
+
+// parseNamedMonth mengenali tanggal ber-nama bulan: "2-November-2026",
+// "2 November 2026", "Nov 2, 2026".
+func parseNamedMonth(s string) (time.Time, bool) {
+	f := strings.FieldsFunc(s, func(r rune) bool {
+		return r == '-' || r == '/' || r == ' ' || r == ','
+	})
+	if len(f) != 3 {
+		return time.Time{}, false
+	}
+	day, mon, year := 0, 0, 0
+	for _, p := range f {
+		if n, err := strconv.Atoi(p); err == nil {
+			if n > 1900 {
+				year = n
+			} else if day == 0 {
+				day = n
+			}
+			continue
+		}
+		if m, ok := monthNames[strings.ToLower(p)]; ok {
+			mon = m
+		}
+	}
+	if day == 0 || mon == 0 || year == 0 {
+		return time.Time{}, false
+	}
+	return time.Date(year, time.Month(mon), day, 0, 0, 0, 0, time.UTC), true
 }
 
 // FormatNum memformat float jadi string angka standar (tanpa pemisah ribuan)

@@ -26,13 +26,13 @@
     <button class="btn sm icon" id="btn-opts" aria-haspopup="true" aria-expanded="false"
             aria-label="Opsi export" title="Opsi export">⚙</button>
     <div class="opts-menu hidden" id="opts-menu" role="menu">
-      <label class="opt" title="Buang baris transaksi yang Transaction Number-nya mengandung ADZPH">
-        <input type="checkbox" id="opt-exclude-adzph" checked>
-        <span>Buang transaksi ADZPH</span>
+      <label class="opt" title="Sertakan kolom Return: baris transaksi ADZPH ikut diexport (Qty Received baris ADZPH)">
+        <input type="checkbox" id="opt-return">
+        <span>Kolom Return (ADZPH)</span>
       </label>
-      <label class="opt" title="Buang baris transaksi yang Transaction Number-nya mengandung BPBPH">
-        <input type="checkbox" id="opt-exclude-bpbph" checked>
-        <span>Buang transaksi BPBPH</span>
+      <label class="opt" title="Sertakan kolom Receiving: baris transaksi BPBPH ikut diexport (Qty Received baris BPBPH)">
+        <input type="checkbox" id="opt-receiving">
+        <span>Kolom Receiving (BPBPH)</span>
       </label>
       <label class="opt" title="Item tanpa transaksi masuk/keluar tidak ikut diexport">
         <input type="checkbox" id="opt-skip-no-tx" checked>
@@ -42,6 +42,10 @@
         <input type="checkbox" id="opt-only-rmb" checked>
         <span>Hanya item "RMB."</span>
       </label>
+      <label class="opt" title="Tulis angka penting sebagai RUMUS Excel (saldo akhir, Receiving, Return, total) supaya asal angkanya bisa ditelusuri">
+        <input type="checkbox" id="opt-show-formula">
+        <span>Show Formula</span>
+      </label>
       <label class="opt" title="Hasil report Excel: grouping per item langsung tertutup (collapse)">
         <input type="checkbox" id="opt-collapse-groups">
         <span>Grouping collapse (report Excel)</span>
@@ -50,6 +54,18 @@
         <input type="checkbox" id="opt-split-rm">
         <span>Split RM (3 sheet)</span>
       </label>
+      <div class="excl-opts">
+        <div class="rm-title">Buang item code</div>
+        <label class="opt chk" title="Buang RMB.WATERGLS.BE50/51 dari semua sheet">
+          <input type="checkbox" class="excl" value="RMB.WATERGLS.BE50/51" checked><span>WATERGLS.BE50/51</span>
+        </label>
+        <label class="opt chk" title="Buang RMB.BODY0000.AFALPUTIH dari semua sheet">
+          <input type="checkbox" class="excl" value="RMB.BODY0000.AFALPUTIH" checked><span>BODY0000.AFALPUTIH</span>
+        </label>
+        <label class="opt chk" title="Buang RMB.BODY0000.PECAHSFDF dari semua sheet">
+          <input type="checkbox" class="excl" value="RMB.BODY0000.PECAHSFDF" checked><span>BODY0000.PECAHSFDF</span>
+        </label>
+      </div>
       <div class="rm-opts hidden" id="rm-opts">
         <div class="rm-group" data-rm="1">
           <div class="rm-title">RM 1</div>

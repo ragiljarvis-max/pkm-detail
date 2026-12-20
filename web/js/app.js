@@ -283,14 +283,16 @@
         body: JSON.stringify({
           id: state.id,
           keys: [...state.selected],
-          excludeADZPH: $("opt-exclude-adzph").checked,
-          excludeBPBPH: $("opt-exclude-bpbph").checked,
+          excludeADZPH: !$("opt-return").checked,
+          excludeBPBPH: !$("opt-receiving").checked,
           skipNoTx: $("opt-skip-no-tx").checked,
           onlyRMB: $("opt-only-rmb").checked,
           collapseGroups: $("opt-collapse-groups").checked,
           splitRM: $("opt-split-rm").checked,
           rm1: [...document.querySelectorAll(".rm1:checked")].map((c) => c.value),
           rm2: [...document.querySelectorAll(".rm2:checked")].map((c) => c.value),
+          excludeCodes: [...document.querySelectorAll(".excl:checked")].map((c) => c.value),
+          showFormula: $("opt-show-formula").checked,
         }),
       });
       const blob = await r.blob();
